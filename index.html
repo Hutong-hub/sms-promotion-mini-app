@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SMS Promotion Approval Builder</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --text: #202631;
+      --muted: #667085;
+      --border: #d9dee7;
+      --primary: #2457c5;
+      --primary-hover: #1946a8;
+      --yellow: #fff8d9;
+      --yellow-border: #eadb91;
+      --danger: #b42318;
+      --success: #067647;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.5 Arial, Helvetica, sans-serif;
+    }
+    .page { max-width: 1440px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .subtitle { margin: 0 0 22px; color: var(--muted); }
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(360px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(16,24,40,.04);
+      min-width: 0;
+    }
+    h2 { margin: 0 0 16px; font-size: 18px; }
+    h3 { margin: 20px 0 10px; font-size: 15px; }
+    .field { margin-bottom: 13px; }
+    label { display: block; margin-bottom: 5px; font-weight: 600; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid #c9d1dd;
+      border-radius: 7px;
+      padding: 9px 10px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+      min-width: 0;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid rgba(36,87,197,.16);
+      border-color: var(--primary);
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    input[readonly] { background: #f1f4f8; color: #344054; font-weight: 700; }
+    .two, .three { display: grid; gap: 10px; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: 1fr 1fr auto; align-items: end; }
+    .filter-builder {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 12px;
+      background: #fafbfc;
+    }
+    .filter-builder .three { grid-template-columns: minmax(130px, 1fr) minmax(90px, .8fr) auto; }
+    .range-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 9px; }
+    .range-inputs label { font-size: 12px; color: var(--muted); }
+    .range-inputs input { margin-top: 3px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #344054;
+      border-radius: 18px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .chip:hover { border-color: var(--primary); color: var(--primary); }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 13px;
+      cursor: pointer;
+      font: 600 13px Arial, Helvetica, sans-serif;
+      white-space: nowrap;
+    }
+    button:focus-visible { outline: 3px solid rgba(36,87,197,.25); outline-offset: 2px; }
+    .primary { background: var(--primary); color: #fff; }
+    .primary:hover { background: var(--primary-hover); }
+    .secondary { background: #e9eef8; color: #24447f; }
+    .secondary:hover { background: #dce6f8; }
+    .danger { background: #fff0ee; color: var(--danger); }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .preview {
+      min-height: 520px;
+      padding: 18px;
+      border: 1px solid var(--yellow-border);
+      border-radius: 9px;
+      background: var(--yellow);
+      color: #292719;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font: 14px/1.65 Arial, Helvetica, sans-serif;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .stat { background: #f7f8fa; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .stat span { display: block; color: var(--muted); font-size: 12px; }
+    .stat strong { display: block; margin-top: 3px; font-size: 16px; }
+    .preset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .preset-list { display: grid; gap: 8px; margin-top: 10px; }
+    .preset-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      border: 1px solid var(--border); border-radius: 7px; padding: 8px 9px; background: #fff;
+    }
+    .preset-name { min-width: 0; overflow-wrap: anywhere; }
+    .preset-buttons { display: flex; gap: 5px; flex-shrink: 0; }
+    .preset-buttons button { padding: 6px 8px; font-size: 12px; }
+    .message { min-height: 20px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .message.success { color: var(--success); }
+    .message.error { color: var(--danger); }
+    .hint { color: var(--muted); font-size: 12px; margin: 6px 0 0; }
+    @media (max-width: 900px) {
+      body { padding: 14px; }
+      .layout { grid-template-columns: 1fr; }
+      .preview { min-height: 360px; }
+    }
+    @media (max-width: 480px) {
+      .panel { padding: 14px; }
+      .two, .stats { grid-template-columns: 1fr; }
+      .filter-builder .three { grid-template-columns: 1fr 1fr; }
+      .filter-builder .three button { grid-column: 1 / -1; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>SMS Promotion Approval Builder</h1>
+    <p class="subtitle">Nhập thông tin ở cột trái. Nội dung duyệt sẽ cập nhật tự động ở khung Preview.</p>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="formHeading">
+        <h2 id="formHeading">Thông tin SMS</h2>
+
+        <div class="field">
+          <label for="greeting">Lời chào đầu</label>
+          <input id="greeting" type="text" value="Hi Anh/Chi, em gửi nội dung SMS Promotion:">
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="keyword">Từ khóa xác nhận</label>
+            <input id="keyword" type="text" value="OK">
+          </div>
+          <div class="field">
+            <label for="shopName">Tên tiệm</label>
+            <input id="shopName" type="text" placeholder="VELVET NAIL &amp; HEAD SPA">
+          </div>
+        </div>
+        <div class="field">
+          <label for="phone">Số phone tiệm</label>
+          <input id="phone" type="text" placeholder="(405) 561-8803">
+        </div>
+        <div class="field">
+          <label for="smsBody">Nội dung chính SMS</label>
+          <textarea id="smsBody" placeholder="Nhập nội dung promotion..."></textarea>
+        </div>
+        <div class="two">
+          <div class="field">
+            <label for="customerCount">Số lượng khách</label>
+            <input id="customerCount" type="number" min="0" step="1" value="0">
+          </div>
+          <div class="field">
+            <label for="days">Số ngày gửi</label>
+            <input id="days" type="number" min="1" step="1" value="1">
+          </div>
+        </div>
+        <div class="field">
+          <label for="costOverride">Ghi đè Estimate total cost (tuỳ chọn)</label>
+          <input id="costOverride" type="text" placeholder="Ví dụ: 243.2 hoặc $243.2">
+        </div>
+        <div class="field">
+          <label for="smsRate">SMS rate (readonly)</label>
+          <input id="smsRate" type="text" readonly value="2 Cents/SMS">
+        </div>
+
+        <h3>Filter khách hàng</h3>
+        <div class="field">
+          <label for="filterText">Filter hiện tại (có thể sửa tự do)</label>
+          <input id="filterText" type="text" value="all customers">
+        </div>
+
+        <div class="filter-builder">
+          <div class="three">
+            <div>
+              <label for="filterType">Chọn filter</label>
+              <select id="filterType">
+                <option value="all">all customers</option>
+                <option value="visitBetween">visit between</option>
+                <option value="lastLe">last visit &lt;=</option>
+                <option value="lastGe">last visit &gt;=</option>
+                <option value="minPoint">min point:</option>
+                <option value="minVisit">min visit:</option>
+              </select>
+            </div>
+            <div id="singleValueWrap">
+              <label for="filterValue">Giá trị</label>
+              <input id="filterValue" type="text" placeholder="Nhập giá trị">
+            </div>
+            <button class="primary" id="addFilter" type="button">+ Thêm / Thay</button>
+          </div>
+          <div class="range-inputs" id="rangeInputs" hidden>
+            <div>
+              <label for="rangeMin">Từ</label>
+              <input id="rangeMin" type="text" placeholder="Min">
+            </div>
+            <div>
+              <label for="rangeMax">Đến</label>
+              <input id="rangeMax" type="text" placeholder="Max">
+            </div>
+          </div>
+          <div class="chips" aria-label="Filter nhanh">
+            <button type="button" class="chip" data-filter="all">all customers</button>
+            <button type="button" class="chip" data-filter="visitBetween">visit between [min] - [max]</button>
+            <button type="button" class="chip" data-filter="lastLe">last visit &lt;= [giá trị]</button>
+            <button type="button" class="chip" data-filter="lastGe">last visit &gt;= [giá trị]</button>
+            <button type="button" class="chip" data-filter="minPoint">min point: [giá trị]</button>
+            <button type="button" class="chip" data-filter="minVisit">min visit: [giá trị]</button>
+          </div>
+        </div>
+
+        <h3>Lưu nhóm khách (Preset)</h3>
+        <div class="preset-row">
+          <input id="presetName" type="text" placeholder="Tên preset, ví dụ: VIP customers" aria-label="Tên preset">
+          <button class="secondary" id="savePreset" type="button">Lưu nhóm khách</button>
+        </div>
+        <div id="presetList" class="preset-list"><span class="hint">Chưa có preset nào.</span></div>
+
+        <div class="actions">
+          <button class="primary" id="copyBtn" type="button">Copy bản duyệt</button>
+          <button class="secondary" id="downloadBtn" type="button">Tải file .txt</button>
+          <button class="danger" id="resetBtn" type="button">Reset &amp; xoá cache</button>
+        </div>
+        <div id="status" class="message" role="status" aria-live="polite"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="previewHeading">
+        <h2 id="previewHeading">Preview bản duyệt</h2>
+        <div id="preview" class="preview" aria-live="polite">Đang tạo Preview...</div>
+        <div class="stats">
+          <div class="stat">
+            <span>Tổng ký tự SMS</span>
+            <strong id="charCount">0</strong>
+          </div>
+          <div class="stat">
+            <span>Số segment</span>
+            <strong id="segments">1</strong>
+          </div>
+          <div class="stat">
+            <span>SMS rate</span>
+            <strong id="rateSummary">2 Cents/SMS</strong>
+          </div>
+          <div class="stat">
+            <span>Estimate total cost</span>
+            <strong id="costSummary">$0</strong>
+          </div>
+        </div>
+        <p class="hint">Cách tính theo yêu cầu: tối đa 160 ký tự = 1 segment; trên 160 ký tự = ceil(tổng ký tự / 153). Mỗi segment có giá 2 Cents/SMS.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DRAFT_KEY = "smsPromotionBuilderDraft_v1";
+      const PRESET_KEY = "smsPromotionBuilderPresets_v1";
+      const STOP_TEXT = "Reply STOP to opt out";
+      const fields = [
+        "greeting", "keyword", "shopName", "phone", "smsBody",
+        "customerCount", "days", "costOverride", "filterText"
+      ];
+      const $ = (id) => document.getElementById(id);
+      let presets = [];
+
+      function setStatus(message, type) {
+        const el = $("status");
+        el.textContent = message || "";
+        el.className = "message" + (type ? " " + type : "");
+      }
+
+      function safeRead(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (error) {
+          console.warn("Không thể đọc localStorage:", error);
+          return fallback;
+        }
+      }
+
+      function saveDraft() {
+        try {
+          const draft = {};
+          fields.forEach(id => draft[id] = $(id).value);
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (error) {
+          console.warn("Không thể lưu bản nháp:", error);
+        }
+      }
+
+      function loadDraft() {
+        const draft = safeRead(DRAFT_KEY, null);
+        if (!draft || typeof draft !== "object") return;
+        fields.forEach(id => {
+          if (Object.prototype.hasOwnProperty.call(draft, id)) $(id).value = draft[id];
+        });
+      }
+
+      function cleanStopText(text) {
+        return String(text || "")
+          .replace(/(?:\s|^)*Reply\s+STOP\s+to\s+opt\s+out\.?/gi, "")
+          .trim();
+      }
+
+      function getSmsText() {
+        const shop = [$("shopName").value.trim(), $("phone").value.trim()].filter(Boolean).join(" ");
+        const body = cleanStopText($("smsBody").value);
+        const content = [body, STOP_TEXT].filter(Boolean).join(" ");
+        return [shop, content].filter(Boolean).join("\n");
+      }
+
+      function getSegments(text) {
+        const length = text.length;
+        return length <= 160 ? 1 : Math.ceil(length / 153);
+      }
+
+      function formatNumber(value) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return "0";
+        return String(Number(n.toFixed(10)));
+      }
+
+      function getCostInfo(segments) {
+        const customers = Math.max(0, Number($("customerCount").value) || 0);
+        const days = Math.max(1, Number($("days").value) || 1);
+        const rateCents = segments * 2;
+        const calculated = customers * (rateCents / 100) * days;
+        const override = $("costOverride").value.trim();
+        const costText = override
+          ? override.replace(/^\$\s*/, "")
+          : formatNumber(calculated);
+        return { customers, days, rateCents, calculated, costText, hasOverride: Boolean(override) };
+      }
+
+      function buildApprovalText() {
+        const greeting = $("greeting").value.trim();
+        const sms = getSmsText();
+        const filter = $("filterText").value.trim();
+        const info = getCostInfo(getSegments(sms));
+        const parts = [];
+        if (greeting) parts.push(greeting);
+        parts.push("");
+        parts.push(sms);
+        parts.push("");
+        parts.push("Filter: " + (filter || ""));
+        parts.push("Số lượng khách: " + formatNumber(info.customers));
+        parts.push("");
+        parts.push("SMS rate: " + info.rateCents + " Cents/SMS");
+        parts.push("Estimate total cost: $" + info.costText + " (cho tổng " + info.days + " ngày)");
+        parts.push("");
+        parts.push("Anh/chị kiểm tra giúp em nội dung nha. Nếu anh/chị đồng ý với nội dung, filter và chi phí trên, vui lòng reply \"" + $("keyword").value.trim() + "\" để em tiến hành gửi SMS cho tiệm nhé.");
+        parts.push("");
+        parts.push("Thank you Anh/Chị!");
+        parts.push("");
+        return parts.join("\n");
+      }
+
+      function render() {
+        try {
+          const sms = getSmsText();
+          const segments = getSegments(sms);
+          const info = getCostInfo(segments);
+          $("smsRate").value = info.rateCents + " Cents/SMS";
+          $("preview").textContent = buildApprovalText();
+          $("charCount").textContent = String(sms.length);
+          $("segments").textContent = String(segments);
+          $("rateSummary").textContent = info.rateCents + " Cents/SMS";
+          $("costSummary").textContent = "$" + info.costText + (info.hasOverride ? " (ghi đè)" : "");
+        } catch (error) {
+          console.error("Lỗi render Preview:", error);
+          const preview = $("preview");
+          if (preview) preview.textContent = "Không thể cập nhật Preview. Vui lòng kiểm tra dữ liệu nhập và tải lại trang.";
+          setStatus("Có lỗi khi cập nhật Preview. Dữ liệu nhập vẫn được giữ nếu trình duyệt cho phép.", "error");
+        }
+      }
+
+      function updateAndSave() {
+        saveDraft();
+        render();
+      }
+
+      function syncFilterUI() {
+        const isRange = $("filterType").value === "visitBetween";
+        $("rangeInputs").hidden = !isRange;
+        $("singleValueWrap").hidden = isRange || $("filterType").value === "all";
+        if ($("filterType").value === "all") $("filterValue").value = "";
+      }
+
+      function setFilterType(type) {
+        $("filterType").value = type;
+        syncFilterUI();
+      }
+
+      function makeFilterValue(type) {
+        const value = $("filterValue").value.trim();
+        const min = $("rangeMin").value.trim();
+        const max = $("rangeMax").value.trim();
+        switch (type) {
+          case "all": return "all customers";
+          case "visitBetween":
+            if (!min || !max) return "";
+            return "visit between " + min + " - " + max;
+          case "lastLe": return value ? "last visit <= " + value : "";
+          case "lastGe": return value ? "last visit >= " + value : "";
+          case "minPoint": return value ? "min point: " + value : "";
+          case "minVisit": return value ? "min visit: " + value : "";
+          default: return "";
+        }
+      }
+
+      function addOrReplaceFilter() {
+        const type = $("filterType").value;
+        const newFilter = makeFilterValue(type);
+        if (!newFilter) {
+          setStatus(type === "visitBetween" ? "Vui lòng nhập cả giá trị Từ và Đến." : "Vui lòng nhập giá trị filter.", "error");
+          return;
+        }
+        const current = $("filterText").value.trim();
+        if (type === "all" || !current || /^all customers$/i.test(current)) {
+          $("filterText").value = newFilter;
+        } else {
+          $("filterText").value = current + ", " + newFilter;
+        }
+        updateAndSave();
+        setStatus("Đã cập nhật filter.", "success");
+      }
+
+      function filterSlug(value) {
+        const slug = String(value || "all-customers")
+          .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-zA-Z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .toLowerCase();
+        return (slug || "all-customers").slice(0, 70);
+      }
+
+      function savePresets() {
+        try {
+          localStorage.setItem(PRESET_KEY, JSON.stringify(presets));
+        } catch (error) {
+          console.warn("Không thể lưu preset:", error);
+          setStatus("Không thể lưu preset vào localStorage.", "error");
+        }
+      }
+
+      function renderPresets() {
+        const container = $("presetList");
+        container.textContent = "";
+        if (!presets.length) {
+          const empty = document.createElement("span");
+          empty.className = "hint";
+          empty.textContent = "Chưa có preset nào.";
+          container.appendChild(empty);
+          return;
+        }
+        presets.forEach((preset, index) => {
+          const row = document.createElement("div");
+          row.className = "preset-item";
+          const name = document.createElement("span");
+          name.className = "preset-name";
+          name.textContent = preset.name + " — " + preset.filter;
+          const buttons = document.createElement("div");
+          buttons.className = "preset-buttons";
+          const apply = document.createElement("button");
+          apply.type = "button";
+          apply.className = "secondary";
+          apply.textContent = "Áp dụng";
+          apply.addEventListener("click", () => {
+            $("filterText").value = preset.filter;
+            updateAndSave();
+            setStatus("Đã áp dụng preset: " + preset.name, "success");
+          });
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.className = "danger";
+          remove.textContent = "Xoá";
+          remove.addEventListener("click", () => {
+            presets.splice(index, 1);
+            savePresets();
+            renderPresets();
+            setStatus("Đã xoá preset.", "success");
+          });
+          buttons.append(apply, remove);
+          row.append(name, buttons);
+          container.appendChild(row);
+        });
+      }
+
+      function savePreset() {
+        const filter = $("filterText").value.trim();
+        if (!filter) {
+          setStatus("Không thể lưu preset trống.", "error");
+          return;
+        }
+        const name = $("presetName").value.trim() || filter;
+        presets.push({ name, filter });
+        savePresets();
+        renderPresets();
+        $("presetName").value = "";
+        setStatus("Đã lưu preset: " + name, "success");
+      }
+
+      async function copyApproval() {
+        const text = buildApprovalText();
+        try {
+          if (!navigator.clipboard || !navigator.clipboard.writeText) {
+            throw new Error("Trình duyệt không hỗ trợ Clipboard API. Hãy mở trang qua HTTPS hoặc localhost.");
+          }
+          await navigator.clipboard.writeText(text);
+          setStatus("Đã copy bản duyệt vào clipboard.", "success");
+        } catch (error) {
+          console.error("Copy thất bại:", error);
+          setStatus("Copy thất bại: " + (error.message || "Không thể truy cập clipboard."), "error");
+        }
+      }
+
+      function downloadText() {
+        try {
+          const content = buildApprovalText();
+          const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = "sms-promotion-" + filterSlug($("filterText").value) + ".txt";
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          setStatus("Đã tạo file TXT.", "success");
+        } catch (error) {
+          console.error("Tải file thất bại:", error);
+          setStatus("Không thể tạo file TXT.", "error");
+        }
+      }
+
+      function resetAll() {
+        const confirmed = window.confirm("Reset toàn bộ form, preset và dữ liệu đã lưu trong localStorage?");
+        if (!confirmed) return;
+        try {
+          localStorage.removeItem(DRAFT_KEY);
+          localStorage.removeItem(PRESET_KEY);
+        } catch (error) {
+          console.warn("Không thể xoá localStorage:", error);
+        }
+        $("greeting").value = "Hi Anh/Chi, em gửi nội dung SMS Promotion:";
+        $("keyword").value = "OK";
+        $("shopName").value = "";
+        $("phone").value = "";
+        $("smsBody").value = "";
+        $("customerCount").value = "0";
+        $("days").value = "1";
+        $("costOverride").value = "";
+        $("filterText").value = "all customers";
+        $("presetName").value = "";
+        $("filterType").value = "all";
+        $("filterValue").value = "";
+        $("rangeMin").value = "";
+        $("rangeMax").value = "";
+        presets = [];
+        renderPresets();
+        syncFilterUI();
+        updateAndSave();
+        setStatus("Đã reset form và xoá cache của công cụ.", "success");
+      }
+
+      function init() {
+        // Telegram Mini App initialization; the page also remains usable in a normal browser.
+        try {
+          const tg = window.Telegram && window.Telegram.WebApp;
+          if (tg) {
+            tg.ready();
+            tg.expand();
+            if (tg.setHeaderColor) tg.setHeaderColor("#f4f6f8");
+            if (tg.setBackgroundColor) tg.setBackgroundColor("#f4f6f8");
+          }
+        } catch (error) {
+          console.warn("Telegram WebApp initialization skipped:", error);
+        }
+        loadDraft();
+        const loadedPresets = safeRead(PRESET_KEY, []);
+        presets = Array.isArray(loadedPresets)
+          ? loadedPresets.filter(p => p && typeof p.name === "string" && typeof p.filter === "string")
+          : [];
+        fields.forEach(id => $(id).addEventListener("input", updateAndSave));
+        $("filterType").addEventListener("change", syncFilterUI);
+        $("addFilter").addEventListener("click", addOrReplaceFilter);
+        document.querySelectorAll("[data-filter]").forEach(button => {
+          button.addEventListener("click", () => {
+            setFilterType(button.dataset.filter);
+            if (button.dataset.filter === "all") {
+              addOrReplaceFilter();
+            } else if (button.dataset.filter === "visitBetween") {
+              $("rangeMin").focus();
+            } else {
+              $("filterValue").focus();
+            }
+          });
+        });
+        $("savePreset").addEventListener("click", savePreset);
+        $("copyBtn").addEventListener("click", copyApproval);
+        $("downloadBtn").addEventListener("click", downloadText);
+        $("resetBtn").addEventListener("click", resetAll);
+        renderPresets();
+        syncFilterUI();
+        render();
+      }
+
+      document.addEventListener("DOMContentLoaded", init);
+    })();
+  </script>
+</body>
+</html>
