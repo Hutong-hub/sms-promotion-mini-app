@@ -811,7 +811,7 @@
         parts.push("Số lượng khách: " + formatNumber(info.customers));
         parts.push("");
         parts.push("SMS rate: " + info.rateCents + " Cents/SMS");
-        parts.push("Estimate total cost: $" + info.costText + " (cho tổng " + info.days + " ngày)");
+        parts.push("Estimate total cost: $" + info.costText + (info.days > 1 ? " (cho tổng " + info.days + " ngày)" : ""));
         parts.push("");
         parts.push("Anh/chị kiểm tra giúp em nội dung nha. Nếu anh/chị đồng ý với nội dung, filter và chi phí trên, vui lòng reply \"" + $("keyword").value.trim() + "\" để em tiến hành gửi SMS cho tiệm nhé.");
         parts.push("");
