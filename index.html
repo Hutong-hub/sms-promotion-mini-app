@@ -243,15 +243,148 @@
     .message {color:#aaa69d}
     .message.success {color:#9ed3b3}
     .message.error {color:#f0aaa0}
-    @media (max-width:600px) {
+
+    /* SMS Character Counter & Total Count (Collapsible) */
+    .counter-section {
+      margin-top: 20px;
+      border-top: 1px solid #39352d;
+      padding-top: 16px;
+    }
+    .counter-toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .counter-toggle-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #e4c77f;
+    }
+    .encoding-badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      border: 1px solid #665638;
+      background: #29261e;
+      color: #f0d38d;
+    }
+    .encoding-badge.unicode {
+      border-color: #8f473e;
+      background: #38211e;
+      color: #f5b0a6;
+    }
+    .counter-body {
+      margin-top: 14px;
+      display: grid;
+      gap: 14px;
+    }
+    .counter-body[hidden] { display: none; }
+    .counter-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    .counter-card {
+      background: #141518;
+      border: 1px solid #39352d;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .counter-card h4 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: #d9c28f;
+      letter-spacing: .3px;
+    }
+    .counter-kv {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(215,182,110,.14);
+      font-size: 13px;
+    }
+    .counter-kv:last-child { border-bottom: 0; }
+    .counter-kv span { color: #aaa18f; }
+    .counter-kv strong { color: #f4f0e7; font-variant-numeric: tabular-nums; }
+    .counter-ref {
+      margin: 0;
+      padding-left: 16px;
+      color: #aaa69d;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+    .counter-ref li { margin-bottom: 4px; }
+    .segment-list {
+      display: grid;
+      gap: 10px;
+    }
+    .segment-box {
+      background: #101113;
+      border: 1px solid #39352d;
+      border-radius: 9px;
+      padding: 10px;
+    }
+    .segment-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .segment-header strong { color: #e4c77f; }
+    .segment-header span { color: #aaa18f; font-variant-numeric: tabular-nums; }
+    .char-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+    }
+    .char-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 24px;
+      padding: 0 3px;
+      border-radius: 4px;
+      border: 1px solid #33353b;
+      background: #1f2228;
+      color: #e8e3d8;
+      font: 12px/1 "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      cursor: default;
+      user-select: none;
+    }
+    .char-cell.ext {
+      background: #472121;
+      border-color: #a94442;
+      color: #ffbeb8;
+    }
+    .char-cell.non-gsm {
+      background: #3f2d14;
+      border-color: #b5832d;
+      color: #ffe29f;
+    }
+    .char-cell.newline {
+      color: #9e9788;
+      font-size: 10px;
+    }
+    @media (max-width: 600px) {
       .brand-header {padding:15px;gap:12px}
       .brand-mark {width:52px;height:52px;flex-basis:52px;font-size:18px}
       .brand-pill {display:none}
       .brand-kicker {font-size:9px;letter-spacing:1.8px}
       .brand-header h1 {font-size:19px}
       .brand-header .subtitle {font-size:9px;letter-spacing:1.5px}
+      .counter-grid { grid-template-columns: 1fr; }
     }
-
   </style>
 </head>
 <body>
@@ -394,6 +527,50 @@
           </div>
         </div>
         <p class="hint">Cách tính theo yêu cầu: tối đa 160 ký tự = 1 segment; trên 160 ký tự = ceil(tổng ký tự / 153). Mỗi segment có giá 2 Cents/SMS.</p>
+
+        <!-- Collapsible SMS Character Counter -->
+        <div class="counter-section">
+          <div class="counter-toggle-bar">
+            <div class="counter-toggle-title">
+              <span>SMS Character Counter</span>
+              <span id="encBadge" class="encoding-badge">GSM-7</span>
+            </div>
+            <button id="toggleCounterBtn" class="secondary" type="button" aria-expanded="false" aria-controls="counterBody">
+              Mở bộ đếm chi tiết
+            </button>
+          </div>
+          <p class="hint">Phân tích trực tiếp nội dung SMS (encoding GSM-7/Unicode, ký tự extension, từng segment).</p>
+
+          <div id="counterBody" class="counter-body" hidden>
+            <div class="counter-grid">
+              <div class="counter-card">
+                <h4>Stats</h4>
+                <div class="counter-kv"><span>Encoding</span><strong id="ccEncoding">GSM-7</strong></div>
+                <div class="counter-kv"><span>Characters</span><strong id="ccChars">0</strong></div>
+                <div class="counter-kv"><span>Without spaces</span><strong id="ccNoSpaces">0</strong></div>
+                <div class="counter-kv"><span>Encoded length</span><strong id="ccEncodedLen">0</strong></div>
+                <div class="counter-kv"><span>Segments (encoding)</span><strong id="ccSegments">1</strong></div>
+                <div class="counter-kv"><span>Per segment</span><strong id="ccPerSegment">160</strong></div>
+                <div class="counter-kv"><span>Remaining</span><strong id="ccRemaining">160</strong></div>
+              </div>
+              <div class="counter-card">
+                <h4>Reference</h4>
+                <ul class="counter-ref">
+                  <li><strong>GSM-7:</strong> 160 chars single / 153 per part when multipart.</li>
+                  <li><strong>Unicode (UCS-2):</strong> 70 chars single / 67 per part when multipart.</li>
+                  <li><strong>GSM extension</strong> (<code>^ { } [ ] ~ \ | €</code>) count as 2.</li>
+                  <li>Ô màu <span style="color:#ffbeb8;">đỏ</span>: ký tự GSM extension (tính 2). Ô màu <span style="color:#ffe29f;">vàng</span>: ký tự Unicode.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="counter-card">
+              <h4>Total Count</h4>
+              <p class="hint" style="margin:0 0 10px;">Every character shown by segment. Hover a cell for its position and code point.</p>
+              <div id="segmentList" class="segment-list"></div>
+            </div>
+          </div>
+        </div>
       </section>
     </div>
   </main>
@@ -411,6 +588,13 @@
       ];
       const $ = (id) => document.getElementById(id);
       let presets = [];
+      let isCounterOpen = false;
+
+      // GSM-7 Basic & Extension character sets
+      const GSM_BASIC = new Set(
+        "@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞ\x1BÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà"
+      );
+      const GSM_EXT = new Set("^{}\\[~]|€\f");
 
       function setStatus(message, type) {
         const el = $("status");
@@ -459,9 +643,140 @@
         return [shop, content].filter(Boolean).join("\n");
       }
 
+      // Giữ nguyên công thức tính segment & chi phí cũ theo yêu cầu
       function getSegments(text) {
         const length = text.length;
         return length <= 160 ? 1 : Math.ceil(length / 153);
+      }
+
+      function analyzeSms(text) {
+        const chars = Array.from(text || "");
+        let isUnicode = false;
+        const items = chars.map((ch, idx) => {
+          const isExt = GSM_EXT.has(ch);
+          const isBasic = GSM_BASIC.has(ch);
+          if (!isBasic && !isExt) isUnicode = true;
+          const cp = ch.codePointAt(0);
+          return {
+            char: ch,
+            index: idx + 1,
+            codePoint: "U+" + cp.toString(16).toUpperCase().padStart(4, "0"),
+            isExt,
+            isNonGsm: !isBasic && !isExt
+          };
+        });
+
+        const totalChars = chars.length;
+        const withoutSpaces = chars.filter(ch => !/\s/.test(ch)).length;
+        let encodedLength = 0;
+        items.forEach(it => {
+          it.units = isUnicode ? it.char.length : (it.isExt ? 2 : 1);
+          encodedLength += it.units;
+        });
+
+        const singleLimit = isUnicode ? 70 : 160;
+        const multiLimit = isUnicode ? 67 : 153;
+        const isMultipart = encodedLength > singleLimit;
+        const perSegment = isMultipart ? multiLimit : singleLimit;
+
+        const segmentBuckets = [];
+        let current = { used: 0, items: [] };
+        items.forEach(it => {
+          if (current.items.length > 0 && current.used + it.units > perSegment) {
+            segmentBuckets.push(current);
+            current = { used: 0, items: [] };
+          }
+          current.items.push(it);
+          current.used += it.units;
+        });
+        if (current.items.length > 0 || segmentBuckets.length === 0) {
+          segmentBuckets.push(current);
+        }
+
+        const segCount = Math.max(1, segmentBuckets.length);
+        const lastUsed = segmentBuckets[segmentBuckets.length - 1].used;
+        const remaining = Math.max(0, perSegment - lastUsed);
+
+        return {
+          encoding: isUnicode ? "Unicode" : "GSM-7",
+          isUnicode,
+          totalChars,
+          withoutSpaces,
+          encodedLength,
+          segments: segCount,
+          perSegment,
+          remaining,
+          segmentBuckets
+        };
+      }
+
+      function renderCounter(sms) {
+        const analysis = analyzeSms(sms);
+        const badge = $("encBadge");
+        badge.textContent = analysis.isUnicode ? "UNICODE" : "GSM-7";
+        badge.className = "encoding-badge" + (analysis.isUnicode ? " unicode" : "");
+
+        $("ccEncoding").textContent = analysis.encoding;
+        $("ccChars").textContent = String(analysis.totalChars);
+        $("ccNoSpaces").textContent = String(analysis.withoutSpaces);
+        $("ccEncodedLen").textContent = String(analysis.encodedLength);
+        $("ccSegments").textContent = String(analysis.segments);
+        $("ccPerSegment").textContent = String(analysis.perSegment);
+        $("ccRemaining").textContent = String(analysis.remaining);
+
+        if (!isCounterOpen) return;
+
+        const list = $("segmentList");
+        list.textContent = "";
+        analysis.segmentBuckets.forEach((seg, sIdx) => {
+          const box = document.createElement("div");
+          box.className = "segment-box";
+
+          const header = document.createElement("div");
+          header.className = "segment-header";
+          const title = document.createElement("strong");
+          title.textContent = "SMS " + (sIdx + 1);
+          const count = document.createElement("span");
+          count.textContent = seg.used + " / " + analysis.perSegment;
+          header.append(title, count);
+
+          const grid = document.createElement("div");
+          grid.className = "char-grid";
+          seg.items.forEach(it => {
+            const cell = document.createElement("span");
+            cell.className = "char-cell";
+            if (it.isExt && !analysis.isUnicode) cell.classList.add("ext");
+            if (it.isNonGsm) cell.classList.add("non-gsm");
+            if (it.char === " ") {
+              cell.textContent = "␣";
+            } else if (it.char === "\n") {
+              cell.textContent = "↵";
+              cell.classList.add("newline");
+            } else if (it.char === "\r") {
+              cell.textContent = "CR";
+              cell.classList.add("newline");
+            } else {
+              cell.textContent = it.char;
+            }
+            const label = it.char === " " ? "Space" : (it.char === "\n" ? "Newline" : it.char);
+            cell.title = "Pos: " + it.index + " | Char: " + label + " | " + it.codePoint + " | Units: " + it.units;
+            grid.appendChild(cell);
+          });
+
+          box.append(header, grid);
+          list.appendChild(box);
+        });
+      }
+
+      function toggleCounter() {
+        isCounterOpen = !isCounterOpen;
+        $("counterBody").hidden = !isCounterOpen;
+        const btn = $("toggleCounterBtn");
+        btn.setAttribute("aria-expanded", String(isCounterOpen));
+        btn.textContent = isCounterOpen ? "Thu gọn bộ đếm" : "Mở bộ đếm chi tiết";
+        if (isCounterOpen) {
+          renderCounter(getSmsText());
+        }
       }
 
       function formatNumber(value) {
@@ -516,6 +831,7 @@
           $("segments").textContent = String(segments);
           $("rateSummary").textContent = info.rateCents + " Cents/SMS";
           $("costSummary").textContent = "$" + info.costText + (info.hasOverride ? " (ghi đè)" : "");
+          renderCounter(sms);
         } catch (error) {
           console.error("Lỗi render Preview:", error);
           const preview = $("preview");
@@ -750,6 +1066,7 @@
         $("copyBtn").addEventListener("click", copyApproval);
         $("downloadBtn").addEventListener("click", downloadText);
         $("resetBtn").addEventListener("click", resetAll);
+        $("toggleCounterBtn").addEventListener("click", toggleCounter);
         renderPresets();
         syncFilterUI();
         render();
